@@ -97,9 +97,20 @@
         <button class="retry-load hide" id="retry-load" type="button">
           Retry loading transactions
         </button>
+        <div class="field history-filter">
+          <label for="history-filter">Filter by type</label>
+          <select id="history-filter" name="history-filter" autocomplete="off">
+            <option value="all" selected>All</option>
+            <option value="income">Income</option>
+            <option value="expenses">Expenses</option>
+          </select>
+        </div>
+        <p class="form-error hide" id="filter-error" role="alert"></p>
+        <p id="filter-status" class="visually-hidden" role="status"></p>
         <p id="empty-state" hidden>
           No transactions yet. Add one to get started.
         </p>
+        <p id="filter-empty-state" hidden></p>
         <div id="transaction-history" aria-live="polite"></div>
       </section>
     </main>
