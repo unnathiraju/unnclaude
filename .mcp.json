@@ -1,0 +1,13 @@
+{
+  "mcpServers": {
+    "Atlassian-MCP": {
+      "command": "uvx",
+      "args": ["--python", "3.14", "mcp-atlassian"],
+      "env": {
+        "JIRA_URL": "https://unnathiraju2508.atlassian.net/",
+        "JIRA_USERNAME": "unnathiraju2508@gmail.com",
+        "JIRA_API_TOKEN": "${JIRA_API_TOKEN}"
+      }
+    }
+  }
+}

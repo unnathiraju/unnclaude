@@ -1,0 +1,113 @@
+{
+  "schemaVersion": 1,
+  "artifactDirectoryPattern": "AgentOutput/{issueKey}",
+  "checkpointFile": "workflow-session.json",
+  "sourceBranchPattern": "feature/{issueKey}",
+  "targetBranch": "main",
+  "stages": [
+    {
+      "number": 1,
+      "id": "requirements",
+      "name": "Requirements Analysis",
+      "agent": "requirement-analyst",
+      "agentFile": "../agents/requirement-analyst.md",
+      "skillFile": "../skills/sdlc-requirements-analysis/SKILL.md",
+      "artifacts": [
+        "requirements.md"
+      ]
+    },
+    {
+      "number": 2,
+      "id": "architecture",
+      "name": "Architecture Design",
+      "agent": "architecture-agent",
+      "agentFile": "../agents/architecture-agent.md",
+      "skillFile": "../skills/sdlc-architecture-design/SKILL.md",
+      "artifacts": [
+        "architecture.md"
+      ]
+    },
+    {
+      "number": 3,
+      "id": "design-review",
+      "name": "Design Review",
+      "agent": "design-review-agent",
+      "agentFile": "../agents/design-review-agent.md",
+      "skillFile": "../skills/sdlc-design-review/SKILL.md",
+      "artifacts": [
+        "design-review.md"
+      ],
+      "conditionalArtifacts": [
+        "architecture.md"
+      ]
+    },
+    {
+      "number": 4,
+      "id": "implementation-planning",
+      "name": "Implementation Planning",
+      "agent": "implementation-planner",
+      "agentFile": "../agents/implementation-planner.md",
+      "skillFile": "../skills/sdlc-implementation-planning/SKILL.md",
+      "artifacts": [
+        "impl-plan.md"
+      ]
+    },
+    {
+      "number": 5,
+      "id": "implementation",
+      "name": "Implementation",
+      "agent": "implementation-agent",
+      "agentFile": "../agents/implementation-agent.md",
+      "skillFile": "../skills/sdlc-implementation/SKILL.md",
+      "artifacts": [
+        "implementation-notes.md"
+      ],
+      "additionalOutputs": [
+        "production changes"
+      ]
+    },
+    {
+      "number": 6,
+      "id": "code-review",
+      "name": "Code Review",
+      "agent": "code-review-agent",
+      "agentFile": "../agents/code-review-agent.md",
+      "skillFile": "../skills/sdlc-code-review/SKILL.md",
+      "artifacts": [
+        "code-review.md"
+      ]
+    },
+    {
+      "number": 7,
+      "id": "verification",
+      "name": "Verification",
+      "agent": "verification-agent",
+      "agentFile": "../agents/verification-agent.md",
+      "skillFile": "../skills/sdlc-verification/SKILL.md",
+      "artifacts": [
+        "verification-report.md"
+      ]
+    },
+    {
+      "number": 8,
+      "id": "pull-request",
+      "name": "Pull Request",
+      "agent": "pr-agent",
+      "agentFile": "../agents/pr-agent.md",
+      "skillFile": "../skills/sdlc-pull-request/SKILL.md",
+      "artifacts": [
+        "pr-summary.md"
+      ],
+      "additionalOutputs": [
+        "confirmed pull request, only when authorized and successfully created"
+      ]
+    }
+  ],
+  "pullRequest": {
+    "aiGeneratedIdentification": {
+      "titlePrefix": "[AI-generated]",
+      "label": "ai-generated",
+      "requireBoth": true
+    }
+  }
+}
