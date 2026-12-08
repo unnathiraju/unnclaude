@@ -2,6 +2,41 @@ const TRANSACTION_STORAGE_KEY = "transactions";
 const TRANSACTION_SCHEMA_VERSION = 1;
 const TRANSACTION_TYPES = ["Expense", "Money Received"];
 const AMOUNT_PATTERN = /^(?:\d+(?:\.\d{1,2})?|\.\d{1,2})$/;
+// Filter key -> stored transaction type (null means no filtering).
+const FILTER_OPTIONS = {
+  all: null,
+  income: "Money Received",
+  expenses: "Expense",
+};
+const FILTER_MESSAGES = {
+  all: {
+    empty: "No transactions found.",
+    status: "Showing all transactions.",
+  },
+  income: {
+    empty: "No income transactions found.",
+    status: "Showing income transactions.",
+  },
+  expenses: {
+    empty: "No expense transactions found.",
+    status: "Showing expense transactions.",
+  },
+};
+
+const resolveFilterKey = (filterKey) =>
+  typeof filterKey === "string" &&
+  Object.prototype.hasOwnProperty.call(FILTER_OPTIONS, filterKey)
+    ? filterKey
+    : "all";
+
+// Pure view helper: returns a new array, keeps order, never mutates the input.
+// Unknown or inherited keys fall back to All.
+const filterTransactions = (allTransactions, filterKey) => {
+  const type = FILTER_OPTIONS[resolveFilterKey(filterKey)];
+  return type === null
+    ? [...allTransactions]
+    : allTransactions.filter((transaction) => transaction.type === type);
+};
 
 const parseAmountToPaise = (value) => {
   const normalizedValue = String(value).trim();
@@ -275,6 +310,10 @@ const formError = document.getElementById("form-error");
 const saveStatus = document.getElementById("save-status");
 const loadError = document.getElementById("load-error");
 const retryLoadButton = document.getElementById("retry-load");
+const historyFilter = document.getElementById("history-filter");
+const filterEmptyState = document.getElementById("filter-empty-state");
+const filterError = document.getElementById("filter-error");
+const filterStatus = document.getElementById("filter-status");
 const fieldErrorElements = {
   amount: document.getElementById("amount-error"),
   type: document.getElementById("type-error"),
@@ -287,6 +326,10 @@ const fieldInputs = {
 };
 
 let transactions = [];
+// View state only; never persisted. Kept in sync with #history-filter.
+let activeFilter = "all";
+// Balance over all transactions; set wherever `transactions` is committed.
+let lastBalanceInPaise;
 let repositoryReady = false;
 let isSaving = false;
 let isLoading = false;
@@ -384,10 +427,13 @@ const createTransactionElement = (transaction) => {
   return item;
 };
 
+// `nextTransactions` is ALL transactions; the active filter is applied here.
+// Do not pass an already-filtered list. Never writes #filter-status.
 const renderTransactions = (nextTransactions, balanceInPaise) => {
+  const visibleTransactions = filterTransactions(nextTransactions, activeFilter);
   const list = document.createElement("div");
   list.className = "transaction-list";
-  nextTransactions.forEach((transaction) => {
+  visibleTransactions.forEach((transaction) => {
     list.append(createTransactionElement(transaction));
   });
 
@@ -395,13 +441,23 @@ const renderTransactions = (nextTransactions, balanceInPaise) => {
   balanceAmount.textContent = formatINR(balanceInPaise);
   balanceAmount.hidden = false;
   emptyState.hidden = nextTransactions.length !== 0;
+  const noMatches =
+    nextTransactions.length !== 0 && visibleTransactions.length === 0;
+  filterEmptyState.textContent = noMatches
+    ? FILTER_MESSAGES[resolveFilterKey(activeFilter)].empty
+    : "";
+  filterEmptyState.hidden = !noMatches;
 };
 
 const renderLoadFailure = (error) => {
   repositoryReady = false;
   saveButton.disabled = true;
+  historyFilter.disabled = true;
   balanceAmount.hidden = true;
   emptyState.hidden = true;
+  filterEmptyState.hidden = true;
+  filterStatus.textContent = "";
+  setFilterError("");
   transactionHistory.replaceChildren();
   loadError.textContent =
     error instanceof Error
@@ -423,8 +479,11 @@ const loadTransactions = () => {
     const loadedBalance = calculateAvailableBalance(loadedTransactions);
     renderTransactions(loadedTransactions, loadedBalance);
     transactions = loadedTransactions;
+    lastBalanceInPaise = loadedBalance;
     repositoryReady = true;
     saveButton.disabled = false;
+    historyFilter.disabled = false;
+    setFilterError("");
     showElement(loadError, false);
     showElement(retryLoadButton, false);
   } catch (error) {
@@ -438,6 +497,11 @@ const loadTransactions = () => {
 const setFormError = (message) => {
   formError.textContent = message;
   showElement(formError, Boolean(message));
+};
+
+const setFilterError = (message) => {
+  filterError.textContent = message;
+  showElement(filterError, Boolean(message));
 };
 
 const clearSubmissionFeedback = () => {
@@ -505,6 +569,7 @@ if (transactionForm) {
       }
 
       transactions = updatedTransactions;
+      lastBalanceInPaise = updatedBalance;
       transactionForm.reset();
       transactionDateInput.value = getLocalDateString();
       try {
@@ -526,5 +591,38 @@ if (transactionForm) {
 if (retryLoadButton) {
   retryLoadButton.addEventListener("click", loadTransactions);
 }
+
+if (historyFilter) {
+  historyFilter.addEventListener("change", () => {
+    if (!repositoryReady) {
+      return;
+    }
+
+    const previousFilter = activeFilter;
+    const selectedKey = resolveFilterKey(historyFilter.value);
+    historyFilter.value = selectedKey;
+    activeFilter = selectedKey;
+    try {
+      renderTransactions(transactions, lastBalanceInPaise);
+      const visibleCount = filterTransactions(transactions, selectedKey).length;
+      filterStatus.textContent =
+        visibleCount === 0 && selectedKey !== "all"
+          ? FILTER_MESSAGES[selectedKey].empty
+          : FILTER_MESSAGES[selectedKey].status;
+      setFilterError("");
+    } catch (error) {
+      activeFilter = previousFilter;
+      historyFilter.value = previousFilter;
+      setFilterError("The filter could not be applied. Please try again.");
+    }
+  });
+}
+
+// Sync view state with the control before the first render (browsers may
+// restore a previous select value on reload).
+if (historyFilter) {
+  historyFilter.value = "all";
+}
+activeFilter = "all";
 
 loadTransactions();
